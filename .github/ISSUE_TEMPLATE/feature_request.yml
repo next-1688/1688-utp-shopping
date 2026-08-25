@@ -1,0 +1,53 @@
+name: Feature Request
+description: 提出一个新功能建议
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢你提出功能建议！请描述你的需求场景，帮助我们评估和规划。
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 问题或场景
+      description: 描述你遇到的问题，或者希望优化的使用场景
+      placeholder: 例如：在采购大量商品时，逐个添加效率很低...
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: 期望的解决方案
+      description: 描述你期望的功能或行为
+      placeholder: 例如：支持通过 Excel/CSV 批量导入商品到购物车...
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 替代方案
+      description: 你考虑过的其他解决方式
+
+  - type: dropdown
+    id: scope
+    attributes:
+      label: 影响范围
+      description: 这个功能涉及哪个层面
+      options:
+        - Skill 层（意图识别 / 交互逻辑）
+        - CLI 层（ucp-b 命令）
+        - SDK 层（底层 API 调用）
+        - 文档 / 示例
+        - 其他
+    validations:
+      required: true
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: 补充信息
+      description: 其他有助于理解需求的信息，如截图、参考链接等

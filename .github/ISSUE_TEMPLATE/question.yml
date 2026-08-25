@@ -1,0 +1,29 @@
+name: Question
+description: 提出使用上的疑问
+title: "[Question] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        有疑问？我们很乐意帮助！提问前建议先查阅 README 和 SKILL.md。
+
+  - type: textarea
+    id: question
+    attributes:
+      label: 问题描述
+      description: 清晰地描述你的疑问
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: 背景信息
+      description: 提供相关的上下文，例如你在做什么、使用的环境等
+
+  - type: textarea
+    id: tried
+    attributes:
+      label: 已尝试的方法
+      description: 描述你已经查阅或尝试过的内容

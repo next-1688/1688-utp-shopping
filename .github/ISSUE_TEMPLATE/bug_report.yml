@@ -1,0 +1,84 @@
+name: Bug Report
+description: 报告一个 Bug
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢你提交 Bug 报告！请尽量详细地描述问题，以便我们快速定位和修复。
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 清晰简洁地描述遇到的问题
+      placeholder: 例如：执行搜索商品时返回空结果...
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+      description: 按步骤描述如何复现此问题
+      placeholder: |
+        1. 在 Claude Code 中输入 "..."
+        2. Skill 执行了 "..."
+        3. 看到错误 "..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望行为
+      description: 描述你期望看到的正确行为
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际行为
+      description: 描述实际发生了什么
+    validations:
+      required: true
+
+  - type: input
+    id: cli-version
+    attributes:
+      label: ucp-b CLI 版本
+      description: 运行 `ucp-b --version` 获取
+      placeholder: "例如: 1.0.0"
+
+  - type: input
+    id: claude-code-version
+    attributes:
+      label: Claude Code 版本
+      description: 运行的 Claude Code 版本
+      placeholder: "例如: 1.0.0"
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: 操作系统
+      options:
+        - macOS
+        - Linux
+        - Windows
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 相关日志
+      description: 如有错误日志或截图，请粘贴在此
+      render: shell
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: 补充信息
+      description: 其他你认为有助于定位问题的信息
