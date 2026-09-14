@@ -16,6 +16,7 @@
 #   --host claude-code    装到 ~/.claude/skills/utp-shopping/
 #   --host claude-desktop 装到 Claude Desktop 配置目录
 #   --host cursor         装到 ~/.cursor/skills/utp-shopping/
+#   --host codex          装到 ~/.codex/skills/utp-shopping/ + config.toml(TOML MCP 配置)
 #
 # 不带 --host 时:先按脚本自身所在路径反推当前 Host(Skill 总是从当前
 # Host 的 skills/ 目录被拉起);推不出来才回退到按优先级探测已安装 Host。
@@ -80,7 +81,7 @@ while [[ $# -gt 0 ]]; do
       echo "用法: bash install.sh [--host <name>] [--all] [--reset] [--plugin]"
       echo ""
       echo "选项:"
-      echo "  --host <name>  指定目标 Host: qoderwork | qoderworkcn | qwenwork | qwenworkcn | claude-code | claude-desktop | cursor"
+      echo "  --host <name>  指定目标 Host: qoderwork | qoderworkcn | qwenwork | qwenworkcn | claude-code | claude-desktop | cursor | codex"
       echo "                 (不传时按 Skill 所在路径识别当前 Host)"
       echo "  --all          对所有探测到的 Host 都安装"
       echo "  --reset        重置本地数据(~/.utp/ 和 host skill 目录)后全新安装"
@@ -193,6 +194,7 @@ detect_current_host() {
     "${HOME}/Library/Application Support/Claude"/*) echo "claude-desktop" ;;
     "${HOME}/.config/Claude"/*) echo "claude-desktop" ;;
     "${HOME}/.cursor"/*)      echo "cursor" ;;
+    "${HOME}/.codex"/*)       echo "codex" ;;
     *) echo "" ;;
   esac
 }
@@ -216,6 +218,7 @@ detect_hosts() {
     hosts+=("claude-desktop")
   fi
   [ -d "${HOME}/.cursor" ] && hosts+=("cursor")
+  [ -d "${HOME}/.codex" ] && hosts+=("codex")
   echo "${hosts[@]}"
 }
 
@@ -290,6 +293,11 @@ reset_local_data() {
         local skill_dir="${HOME}/.cursor/skills/${SKILL_NAME}"
         [ -d "$skill_dir" ] && rm -rf "$skill_dir" && info "已清除 Cursor skill 目录"
         remove_mcp_entry "${HOME}/.cursor/mcp.json"
+        ;;
+      codex)
+        local skill_dir="${HOME}/.codex/skills/${SKILL_NAME}"
+        [ -d "$skill_dir" ] && rm -rf "$skill_dir" && info "已清除 Codex skill 目录"
+        strip_codex_utp_section
         ;;
     esac
   done
@@ -504,9 +512,13 @@ PJEOF
       skill_dir="${HOME}/.cursor/skills/${SKILL_NAME}"
       mcp_json_path="${HOME}/.cursor/mcp.json"
       ;;
+    codex)
+      # Codex:skill 装到 ~/.codex/skills/,MCP 配置是 TOML(~/.codex/config.toml),不走 JSON 路径
+      skill_dir="${HOME}/.codex/skills/${SKILL_NAME}"
+      ;;
     *)
       err "未知 Host: ${host}"
-      echo "  支持的 Host:qoderwork | qoderworkcn | qwenwork | qwenworkcn | claude-code | claude-desktop | cursor"
+      echo "  支持的 Host:qoderwork | qoderworkcn | qwenwork | qwenworkcn | claude-code | claude-desktop | cursor | codex"
       return 1
       ;;
   esac
@@ -548,8 +560,35 @@ PJEOF
   # ---- 写入 MCP 配置 ----
   # 不同 Host 的 MCP 配置格式略有不同,这里统一用 JSON 写入
   # 如果目标文件已存在,尝试合并;否则新建
-  write_mcp_config "$mcp_json_path" "$host"
-  info "MCP 配置已写入 ${mcp_json_path}"
+  if [ "$host" = "codex" ]; then
+    # Codex 用 TOML 配置(~/.codex/config.toml),单独处理
+    write_codex_mcp_config
+    info "MCP 配置已写入 ${HOME}/.codex/config.toml"
+  else
+    write_mcp_config "$mcp_json_path" "$host"
+    info "MCP 配置已写入 ${mcp_json_path}"
+  fi
+}
+
+# ═══════════════════════════════════════════════════════════
+# Codex MCP 配置写入(TOML,~/.codex/config.toml)
+# ═══════════════════════════════════════════════════════════
+# 从 config.toml 中删除 [mcp_servers.utp] 段(幂等重写的前置)
+strip_codex_utp_section() {
+  local cfg="${HOME}/.codex/config.toml"
+  [ -f "$cfg" ] || return 0
+  awk '$0 ~ /^[[:space:]]*\[mcp_servers\.utp\][[:space:]]*$/ {skip=1; next} /^\[/ {skip=0} !skip {print}' "$cfg" > "${cfg}.tmp" && mv "${cfg}.tmp" "$cfg"
+}
+
+write_codex_mcp_config() {
+  mkdir -p "${HOME}/.codex"
+  strip_codex_utp_section
+  {
+    echo ""
+    echo "[mcp_servers.utp]"
+    echo "args = [\"mcp\", \"serve\"]"
+    echo "command = \"${UTP_BIN_PATH}\""
+  } >> "${HOME}/.codex/config.toml"
 }
 
 # ═══════════════════════════════════════════════════════════
@@ -682,6 +721,11 @@ print_next_steps() {
         echo "  Cursor:"
         echo "    1. Settings → MCP → 找到 utp → Reload"
         ;;
+      codex)
+        echo "  Codex:"
+        echo "    1. 重启 Codex 或开新会话(config.toml 仅在启动时读取)"
+        echo "    2. MCP server 名为 utp,新会话即可使用"
+        ;;
     esac
     echo ""
   done
@@ -731,7 +775,7 @@ else
   done
   if [ ${#detected[@]} -eq 0 ]; then
     err "未探测到任何已安装的 Agent Host。"
-    echo "  请用 --host 参数指定:qoderwork | qwenwork | claude-code | claude-desktop | cursor"
+    echo "  请用 --host 参数指定:qoderwork | qoderworkcn | qwenwork | qwenworkcn | claude-code | claude-desktop | cursor | codex"
     exit 1
   fi
   if $INSTALL_ALL; then

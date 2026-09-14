@@ -39,7 +39,7 @@ body:
       description: 这个功能涉及哪个层面
       options:
         - Skill 层（意图识别 / 交互逻辑）
-        - CLI 层（ucp-b 命令）
+        - CLI 层（utp 命令）
         - SDK 层（底层 API 调用）
         - 文档 / 示例
         - 其他

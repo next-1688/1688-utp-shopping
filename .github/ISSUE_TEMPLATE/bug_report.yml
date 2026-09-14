@@ -48,8 +48,8 @@ body:
   - type: input
     id: cli-version
     attributes:
-      label: ucp-b CLI 版本
-      description: 运行 `ucp-b --version` 获取
+      label: utp CLI 版本
+      description: 运行 `utp --version` 获取
       placeholder: "例如: 1.0.0"
 
   - type: input

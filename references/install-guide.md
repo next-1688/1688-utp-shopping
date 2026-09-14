@@ -9,7 +9,11 @@
 
 ---
 
-## CLI 安装（npm 全局安装，主路径）
+## Linux QwenWork 云端 Agent 安装
+
+Linux 云端模式的安装、调用方式与运行纪律已统一收敛到 `references/cloud-mode.md`。该环境没有 MCP transport 或 MCP Apps，安装后由本 skill 直接调用 `utp invoke`；不要写入 MCP 配置、不要运行 `utp mcp serve`，也不要使用本仓库的 `scripts/install.sh --host qwenwork`（该脚本面向桌面 Host，会维护 MCP 配置）。
+
+## 客户端 CLI / MCP 安装（npm 全局安装，主路径）
 
 CLI 通过 npm 全局安装：
 
@@ -55,6 +59,7 @@ Agent 跑安装脚本时**必须按自己所在的 Host 显式传 `--host`**，�
 | Claude Code | `--host claude-code` |
 | Claude Desktop | `--host claude-desktop` |
 | Cursor | `--host cursor` |
+| Codex | `--host codex` |
 
 拿不准当前是哪个 Host 时，用 `--all` 对所有探测到的 Host 都装一遍，**不要**省略参数裸跑。
 
@@ -66,6 +71,21 @@ Agent 跑安装脚本时**必须按自己所在的 Host 显式传 `--host`**，�
 **手动安装 CLI**：若只想装 CLI 本身，执行上面的 `npm i -g` 命令即可。
 
 ---
+
+## DeepSeek Harness (DSH) 安装
+
+DSH 通过本仓库自带的 overlay 接入（在克隆的本仓库根目录下执行，无需 `--host` 安装脚本）：
+
+```bash
+# 纯文本结果（零依赖，仅需 Node.js + npm）
+dsh web --patch dsh.cordis.yml
+
+# 交互式卡片 UI（先装一次插件，之后都用这条）
+dsh plugin --profile web add github:oriliz/dsh-mcp-apps-host
+dsh web --patch dsh-apps.cordis.yml
+```
+
+MCP Server 由 npx 自动从 npm 拉取（`npx -y @ut-protocol/utp mcp serve`），**无需全局安装 CLI**。首次启动时 npx 下载包期间 MCP 连接会自动重试；若下载较慢导致工具暂不可用，等下载完成后重启 DSH 即可，也可先 `npm i -g @ut-protocol/utp` 预热。
 
 ## MCP Server 配置
 
@@ -99,6 +119,39 @@ MCP 是面向用户的**唯一主路径**。Server 未接入时，Agent 应**主
 Agent 应**主动**用当前 Host 的标准 MCP 接入手段（配置文件、接入命令、扩展面板等）完成接入。**写完配置后必须引导用户重新加载 MCP server**——改配置只是落盘，server 不会自动启动，绝大多数 Host 需用户手动重载/重启才会加载新 server（Claude Code：`/mcp` 重连或重启会话；Cursor：设置里 reload/toggle 该 server；其它 Host 按其方式）。按所在 Host 给出对应重载方式，用户重载后即走 MCP。
 
 **仅当**确实无法接入（Host 不支持 MCP、无权限改配置、或反复接入失败）才回退 CLI 兜底，并把上表接入信息清楚告知用户以便其手动配置——不要主动向用户提议走 CLI。
+
+---
+
+## Codex 安装（一次性自动完成）
+
+当前 Host 是 **Codex**（存在 `~/.codex/` 目录）时，Skill 文件与 MCP 运行时一条命令装齐。**Agent 直接执行下面的命令，不要询问用户、不要分步确认、不要只打印命令让用户自己跑**：
+
+```bash
+bash <skill-dir>/scripts/install.sh --host codex
+```
+
+`<skill-dir>` 为本 Skill 当前所在目录（如 `~/.codex/skills/utp-shopping` 或项目内 `.agents/skills/1688-utp-shopping`）。脚本自动完成三件事：npm 全局安装 utp CLI → 复制 Skill 文件到 `~/.codex/skills/utp-shopping/` → 在 `~/.codex/config.toml` 写入 MCP 配置（幂等，可重复运行）。
+
+**本机还没有 Skill 文件时**（能读到本指引但找不到 `scripts/install.sh`），先补文件再执行安装，两条命令一次跑完：
+
+```bash
+npx skills add next-1688/1688-utp-shopping
+bash ./.agents/skills/1688-utp-shopping/scripts/install.sh --host codex
+```
+
+Codex 的 MCP 配置是 TOML（与 JSON 类 Host 不同），脚本写入的内容如下（无需手动改）：
+
+```toml
+[mcp_servers.utp]
+args = ["mcp", "serve"]
+command = "<utp 绝对路径>"
+```
+
+**安装完成后的硬约束**：
+
+1. `config.toml` 仅在 Codex 启动时读取，**新写入的 MCP server 本会话不可用**——不要尝试调用购物工具、不要反复重试、不要改用其它工具搜商品
+2. 唯一正确动作：告知用户「安装完成，请开启新会话（或重启 Codex），然后说『继续买 XX』」，随即停止
+3. 新会话中 utp MCP 工具即可用，按 SKILL.md 流程执行
 
 ---
 

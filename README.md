@@ -103,13 +103,55 @@ Skill 仅在用户本地 `~/.utp/` 目录下读写以下文件，**不上传、�
 
 ## 安装 Skill
 
-将本仓库放入所用 Agent 应用的 skills 目录。不同应用的目录位置不同（例如 Claude Code 为 `~/.claude/skills/`，其它应用请参考各自文档），以放入 Claude Code 为例：
+**方式一：skills CLI（推荐，自动安装到多个 Agent 应用）**：
 
 ```bash
-git clone <repo-url> ~/.claude/skills/utp-shopping
+npx skills add next-1688/1688-utp-shopping
 ```
 
-安装后，在对话中直接表达购物意图（如"我要买东西"）即可触发；部分应用也支持以 `/utp-shopping` 斜杠命令唤起。
+**方式二：手动克隆**（放入所用 Agent 应用的 skills 目录，例如 Claude Code）：
+
+```bash
+git clone https://github.com/next-1688/1688-utp-shopping.git ~/.claude/skills/utp-shopping
+```
+
+Skill 文件就位后，安装 MCP 运行时（utp CLI + 各应用的 MCP 配置）：
+
+```bash
+bash <skill-dir>/scripts/install.sh --host <当前应用>
+# 支持：qoderwork | qoderworkcn | qwenwork | qwenworkcn | claude-code | claude-desktop | cursor | codex
+```
+
+安装后，在对话中直接表达购物意图（如"我要买东西"）即可触发；部分应用也支持以 `/1688-utp-shopping` 斜杠命令唤起。
+
+## 在 DeepSeek Harness (DSH) 中使用
+
+本 Skill 自带 DSH 插件 overlay，克隆后一条命令即可使用，无需运行安装脚本（前置仅需 Node.js + npm，MCP Server 由 npx 自动从 npm 拉取）：
+
+```bash
+git clone https://github.com/next-1688/1688-utp-shopping.git
+cd 1688-utp-shopping
+dsh web --patch dsh.cordis.yml
+```
+
+此方式即可完成全部购物流程，MCP 工具结果以纯文本呈现。
+
+### 交互式卡片 UI（可选）
+
+本 Skill 的 MCP 工具结果还包含 `_meta.ui` 交互式 HTML 卡片（搜品、购物车、下单确认均可在卡片内直接操作）。要在 DSH 中渲染卡片 UI，需安装 [dsh-mcp-apps-host](https://github.com/oriliz/dsh-mcp-apps-host) 插件：
+
+```bash
+# 在 web profile 中安装插件（profile 不存在时会自动初始化）
+dsh plugin --profile web add github:oriliz/dsh-mcp-apps-host
+```
+
+然后用卡片版 overlay 启动（与上面的 `dsh.cordis.yml` 二选一，两者注册同名工具，叠加会重复注册）：
+
+```bash
+dsh web --patch dsh-apps.cordis.yml
+```
+
+> 首次启动时 npx 需从 npm 下载 `@ut-protocol/utp`，期间 MCP 连接会自动重试；若下载较慢导致工具暂不可用，稍候片刻或重启 DSH 即可。
 
 ## 项目结构
 
@@ -118,12 +160,15 @@ git clone <repo-url> ~/.claude/skills/utp-shopping
 ├── SKILL.md                    # Skill 定义（MCP 工具用法、意图识别、流程规范）
 ├── references/
 │   ├── registry.md             # 可用商业体注册表（host 列表）
-│   ├── cli-guide.md            # CLI 降级执行方式指导
-│   ├── install-guide.md        # 安装与环境配置指导
+│   ├── cloud-mode.md           # Linux 云端模式执行指南
+│   ├── install-guide.md        # 安装与环境配置指导（含各 Host 参数与 Codex 一次性安装）
+│   ├── update-guide.md         # 升级与版本更新指导
 │   └── error-guide.md          # 错误处理参考
 ├── scripts/
 │   ├── install.sh              # macOS/Linux 一键安装（npm 安装 CLI + Skill + MCP，支持多 Host 自动探测和 --reset 重置）
 │   └── install-win.sh          # Windows Git Bash 一键安装（含 Node.js LTS）
+├── dsh.cordis.yml              # DeepSeek Harness (DSH) 零配置插件 overlay（纯文本）
+├── dsh-apps.cordis.yml         # DeepSeek Harness (DSH) 卡片版 overlay（需 mcp-apps-host 插件）
 ├── LICENSE
 └── README.md
 ```

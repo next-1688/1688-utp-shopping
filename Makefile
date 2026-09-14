@@ -60,6 +60,7 @@ package: check ## 打公网 zip 包（输出到 ~/Documents/）
 	@cp .npmignore "$(TMP_DIR)/$(PKG_NAME)/"
 	@cp -R scripts "$(TMP_DIR)/$(PKG_NAME)/"
 	@cp -R references "$(TMP_DIR)/$(PKG_NAME)/"
+	@cp dsh.cordis.yml dsh-apps.cordis.yml "$(TMP_DIR)/$(PKG_NAME)/"
 	@rm -rf "$(TMP_DIR)/$(PKG_NAME)/scripts"/.git
 	@mkdir -p "$(OUT_DIR)"
 	@rm -f "$(ZIP_FILE)"
